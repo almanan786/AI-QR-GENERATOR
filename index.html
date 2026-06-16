@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Smart QR Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+ 
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131c;
+    --surface2: #1c1c2a;
+    --border: #2a2a3d;
+    --accent: #7c6af7;
+    --accent2: #a78bfa;
+    --accent-glow: rgba(124, 106, 247, 0.25);
+    --text: #f0eff8;
+    --muted: #7c7c9a;
+    --success: #34d399;
+    --white: #ffffff;
+    --tab-active: #7c6af7;
+  }
+ 
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 60px;
+  }
+ 
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+    padding-top: 16px;
+  }
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent-glow);
+    border: 1px solid var(--accent);
+    border-radius: 100px;
+    padding: 6px 16px;
+    margin-bottom: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+  .logo-badge svg { width: 14px; height: 14px; }
+  h1 {
+    font-size: clamp(28px, 6vw, 48px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  h1 span { color: var(--accent2); }
+  .tagline {
+    color: var(--muted);
+    font-size: 15px;
+    margin-top: 10px;
+    font-weight: 400;
+  }
+ 
+  /* Main card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 0 60px rgba(124, 106, 247, 0.07);
+  }
+ 
+  /* Tabs */
+  .tabs {
+    display: flex;
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 4px;
+    margin-bottom: 24px;
+    border: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1;
+    padding: 9px 4px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .tab svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .tab.active {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 2px 12px rgba(124, 106, 247, 0.4);
+  }
+ 
+  /* Input panels */
+  .panel { display: none; }
+  .panel.active { display: flex; flex-direction: column; gap: 14px; }
+ 
+  label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  input, textarea, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
+  select option { background: var(--surface2); }
+ 
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+ 
+  /* QR options */
+  .options-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 4px;
+  }
+  .option-group label { margin-bottom: 6px; }
+  .color-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  input[type="color"] {
+    width: 40px;
+    height: 38px;
+    padding: 3px;
+    border-radius: 8px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .color-label {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+ 
+  /* Generate button */
+  .btn-generate {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #7c6af7, #a78bfa);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.01em;
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-generate:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(124, 106, 247, 0.45); }
+  .btn-generate:active { transform: translateY(0); }
+  .btn-generate svg { width: 18px; height: 18px; }
+ 
+  /* QR Output */
+  .qr-output {
+    margin-top: 28px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+  .qr-output.show { display: flex; }
+ 
+  .qr-wrapper {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 0 40px rgba(124, 106, 247, 0.2);
+    position: relative;
+    animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.85); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  #qrcode canvas, #qrcode img { display: block; border-radius: 4px; }
+ 
+  .qr-info {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .qr-info strong { color: var(--text); font-size: 14px; display: block; margin-bottom: 4px; }
+ 
+  /* Action buttons */
+  .actions { display: flex; gap: 10px; width: 100%; }
+  .btn-download, .btn-copy {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.2s;
+    border: 1px solid var(--border);
+  }
+  .btn-download { background: var(--success); color: #0a1a12; border-color: transparent; }
+  .btn-download:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-copy { background: var(--surface2); color: var(--text); }
+  .btn-copy:hover { border-color: var(--accent); color: var(--accent2); }
+  .btn-download svg, .btn-copy svg { width: 16px; height: 16px; }
+ 
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface);
+    border: 1px solid var(--success);
+    color: var(--success);
+    padding: 10px 20px;
+    border-radius: 100px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: transform 0.3s ease;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+ 
+  /* Size selector */
+  .size-chips {
+    display: flex;
+    gap: 8px;
+  }
+  .chip {
+    flex: 1;
+    padding: 8px 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .chip.active {
+    background: var(--accent-glow);
+    border-color: var(--accent);
+    color: var(--accent2);
+  }
+ 
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 4px 0;
+  }
+ 
+  @media (max-width: 400px) {
+    .input-row { grid-template-columns: 1fr; }
+    .options-row { grid-template-columns: 1fr; }
+    .actions { flex-direction: column; }
+    .card { padding: 20px 16px; }
+  }
+</style>
+</head>
+<body>
+ 
+<div class="header">
+  <div class="logo-badge">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+    AI Powered
+  </div>
+  <h1>Smart <span>QR</span> Generator</h1>
+  <p class="tagline">Generate QR codes instantly — URLs, text, or contacts</p>
+</div>
+ 
+<div class="card">
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('url', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+      URL
+    </button>
+    <button class="tab" onclick="switchTab('text', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+      Text
+    </button>
+    <button class="tab" onclick="switchTab('contact', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Contact
+    </button>
+  </div>
+ 
+  <!-- URL Panel -->
+  <div class="panel active" id="panel-url">
+    <div>
+      <label>Website URL</label>
+      <input type="url" id="url-input" placeholder="https://example.com" />
+    </div>
+  </div>
+ 
+  <!-- Text Panel -->
+  <div class="panel" id="panel-text">
+    <div>
+      <label>Your Text or Message</label>
+      <textarea id="text-input" placeholder="Enter any text, message, or data…"></textarea>
+    </div>
+  </div>
+ 
+  <!-- Contact Panel -->
+  <div class="panel" id="panel-contact">
+    <div class="input-row">
+      <div>
+        <label>First Name</label>
+        <input type="text" id="c-first" placeholder="Ahmed" />
+      </div>
+      <div>
+        <label>Last Name</label>
+        <input type="text" id="c-last" placeholder="Khan" />
+      </div>
+    </div>
+    <div>
+      <label>Phone Number</label>
+      <input type="tel" id="c-phone" placeholder="+92 300 0000000" />
+    </div>
+    <div>
+      <label>Email Address</label>
+      <input type="email" id="c-email" placeholder="ahmed@example.com" />
+    </div>
+    <div>
+      <label>Organization (optional)</label>
+      <input type="text" id="c-org" placeholder="Company name" />
+    </div>
+  </div>
+ 
+  <hr class="divider" style="margin-top:20px; margin-bottom:16px;">
+ 
+  <!-- Options -->
+  <div style="margin-bottom:16px;">
+    <label>Size</label>
+    <div class="size-chips">
+      <div class="chip" onclick="selectSize(160, this)">Small</div>
+      <div class="chip active" onclick="selectSize(220, this)">Medium</div>
+      <div class="chip" onclick="selectSize(300, this)">Large</div>
+    </div>
+  </div>
+ 
+  <div class="options-row" style="margin-bottom:6px;">
+    <div class="option-group">
+      <label>QR Color</label>
+      <div class="color-row">
+        <input type="color" id="qr-color" value="#1a1a2e" oninput="updateColorLabel('qr-color','qr-color-label')"/>
+        <span class="color-label" id="qr-color-label">#1a1a2e</span>
+      </div>
+    </div>
+    <div class="option-group">
+      <label>Background</label>
+      <div class="color-row">
+        <input type="color" id="bg-color" value="#ffffff" oninput="updateColorLabel('bg-color','bg-color-label')"/>
+        <span class="color-label" id="bg-color-label">#ffffff</span>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- Generate -->
+  <button class="btn-generate" onclick="generate()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M17 17h3v3h-3z"/><path d="M14 20h3"/></svg>
+    Generate QR Code
+  </button>
+ 
+  <!-- Output -->
+  <div class="qr-output" id="qr-output">
+    <div class="qr-wrapper">
+      <div id="qrcode"></div>
+    </div>
+    <div class="qr-info">
+      <strong id="qr-label">Your QR Code is ready</strong>
+      <span id="qr-sublabel">Scan with any camera app</span>
+    </div>
+    <div class="actions">
+      <button class="btn-download" onclick="downloadQR()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download PNG
+      </button>
+      <button class="btn-copy" onclick="copyQR()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Copy Image
+      </button>
+    </div>
+  </div>
+</div>
+ 
+<div class="toast" id="toast"></div>
+ 
+<script>
+let currentTab = 'url';
+let currentSize = 220;
+let qrInstance = null;
+ 
+function switchTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('qr-output').classList.remove('show');
+}
+ 
+function selectSize(size, el) {
+  currentSize = size;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+ 
+function updateColorLabel(inputId, labelId) {
+  document.getElementById(labelId).textContent = document.getElementById(inputId).value;
+}
+ 
+function getContent() {
+  if (currentTab === 'url') {
+    const v = document.getElementById('url-input').value.trim();
+    if (!v) return { error: 'Please enter a URL' };
+    return { data: v, label: v.length > 40 ? v.slice(0, 40) + '…' : v };
+  }
+  if (currentTab === 'text') {
+    const v = document.getElementById('text-input').value.trim();
+    if (!v) return { error: 'Please enter some text' };
+    return { data: v, label: v.length > 40 ? v.slice(0, 40) + '…' : v };
+  }
+  if (currentTab === 'contact') {
+    const first = document.getElementById('c-first').value.trim();
+    const last = document.getElementById('c-last').value.trim();
+    const phone = document.getElementById('c-phone').value.trim();
+    const email = document.getElementById('c-email').value.trim();
+    const org = document.getElementById('c-org').value.trim();
+    if (!first && !last) return { error: 'Please enter a name' };
+    const vcard = `BEGIN:VCARD\nVERSION:3.0\nN:${last};${first}\nFN:${first} ${last}\n${org ? 'ORG:' + org + '\n' : ''}${phone ? 'TEL:' + phone + '\n' : ''}${email ? 'EMAIL:' + email + '\n' : ''}END:VCARD`;
+    return { data: vcard, label: (first + ' ' + last).trim() };
+  }
+}
+ 
+function generate() {
+  const result = getContent();
+  if (result.error) { showToast('⚠ ' + result.error, '#f87171'); return; }
+ 
+  const qrColor = document.getElementById('qr-color').value;
+  const bgColor = document.getElementById('bg-color').value;
+ 
+  document.getElementById('qrcode').innerHTML = '';
+  if (qrInstance) { qrInstance = null; }
+ 
+  qrInstance = new QRCode(document.getElementById('qrcode'), {
+    text: result.data,
+    width: currentSize,
+    height: currentSize,
+    colorDark: qrColor,
+    colorLight: bgColor,
+    correctLevel: QRCode.CorrectLevel.H
+  });
+ 
+  document.getElementById('qr-label').textContent = result.label;
+  document.getElementById('qr-sublabel').textContent =
+    currentTab === 'contact' ? 'Scan to save contact' :
+    currentTab === 'url' ? 'Scan to open link' : 'Scan to read message';
+ 
+  const output = document.getElementById('qr-output');
+  output.classList.add('show');
+  setTimeout(() => output.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+}
+ 
+function getCanvas() {
+  return document.querySelector('#qrcode canvas');
+}
+ 
+function downloadQR() {
+  const canvas = getCanvas();
+  if (!canvas) return;
+  const link = document.createElement('a');
+  link.download = 'qr-code.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+  showToast('✓ QR Code downloaded!');
+}
+ 
+async function copyQR() {
+  const canvas = getCanvas();
+  if (!canvas) return;
+  try {
+    canvas.toBlob(async (blob) => {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      showToast('✓ Copied to clipboard!');
+    });
+  } catch {
+    showToast('⚠ Copy not supported in this browser', '#f87171');
+  }
+}
+ 
+function showToast(msg, color) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = color || 'var(--success)';
+  t.style.color = color || 'var(--success)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
+ 
